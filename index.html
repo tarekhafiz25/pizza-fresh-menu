@@ -129,7 +129,7 @@ const params = new URLSearchParams(location.search);
 const CFG = {
   relay: localStorage.getItem(LS+"relay") || "",
   key: localStorage.getItem(LS+"key") || "",
-  wa: (localStorage.getItem(LS+"wa") || "").replace(/\D/g,""),
+  wa: (localStorage.getItem(LS+"wa") || "201000783581").replace(/\D/g,""),
   pos: (localStorage.getItem(LS+"pos") || "").replace(/\/+$/,"")
 };
 if (CFG.wa.startsWith("01") && CFG.wa.length===11) CFG.wa = "2"+CFG.wa;
