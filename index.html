@@ -72,6 +72,24 @@ input[type=tel]{direction:ltr;text-align:right}
 .inote-wrap{padding:0 0 10px;border-bottom:1px dashed var(--line)}
 .inote-wrap .chips{margin-top:6px}
 .toast{position:fixed;bottom:calc(84px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 18px;border-radius:999px;font-size:14.5px;z-index:60;display:none;max-width:92vw;text-align:center}
+
+.card{cursor:pointer}
+.card:active{transform:scale(.995)}
+.choices{display:inline-block;background:#f7ead9;color:#8a5a00;border-radius:999px;padding:4px 10px;font-size:12.5px;font-weight:800}
+.incart{background:var(--green);color:#fff;border-radius:999px;padding:4px 10px;font-size:12.5px;font-weight:800}
+#prodSheet{z-index:50}
+.pimg{width:100%;height:210px;object-fit:cover;border-radius:16px;background:#f3e2cf}
+.ptitle{font-size:21px;margin:12px 0 4px;color:var(--blue);line-height:1.4}
+.psub{color:var(--muted);font-size:14px;margin-bottom:6px}
+.optlist{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:52px;text-align:right;border:1.5px solid var(--line);background:#fff;border-radius:14px;padding:10px 14px;font-size:15.5px;font-weight:700;cursor:pointer;font-family:inherit;color:var(--ink)}
+.opt .op{color:var(--orange);font-weight:800;white-space:nowrap}
+.opt.on{border-color:var(--orange);background:#fff1e6;box-shadow:0 0 0 1px var(--orange) inset}
+.opt .dot{width:20px;height:20px;flex:0 0 20px;border-radius:50%;border:2px solid var(--line);display:inline-block;vertical-align:middle;margin-inline-end:8px;position:relative}
+.opt.on .dot{border-color:var(--orange)}
+.opt.on .dot:after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--orange)}
+.prow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px}
+.prow .qty button{width:48px;height:48px}
 </style>
 </head>
 <body>
@@ -127,6 +145,10 @@ input[type=tel]{direction:ltr;text-align:right}
       <p class="note" id="cfgNote"></p>
     </div>
   </div>
+</div>
+
+<div class="sheet" id="prodSheet" role="dialog" aria-modal="true" aria-label="اختيار الصنف">
+  <div class="panel" id="prodPanel"></div>
 </div>
 <div class="toast" id="toast"></div>
 
@@ -320,25 +342,138 @@ function priceOf(p){
   }
   return {price:p.price, variant:null};
 }
+
+/* ===== Grouping variants under base product ===== */
+const SIZE_LABEL={"(L)":"كبير (L)","(M)":"وسط (M)","(S)":"صغير (S)","كبير":"كبير","وسط":"وسط","صغير":"صغير","صغيره":"صغير"};
+function stripSuffix(name){
+  const suffixes=[" جبنة زيادة"," جبنه زياده"," وش جبنة"," عادي"," (L)"," (M)"," (S)"," كبير"," وسط"," صغير"," صغيره"];
+  for(const suf of suffixes){
+    if(name.endsWith(suf) && name.length>suf.length+2)
+      return {base:name.slice(0,-suf.length).trim(), label:(SIZE_LABEL[suf.trim()]||suf.trim())};
+  }
+  return null;
+}
+function baseOf(p, byCatName){
+  let name=p.name.trim().replace(/\s+/g," "), labels=[];
+  for(let i=0;i<4;i++){
+    const st=stripSuffix(name);
+    if(st){ labels.unshift(st.label); name=st.base; continue; }
+    // كيري / رانش / بالمكسرات... only as variant if the base product itself exists in same category
+    const m=name.match(/^(.*\S)\s+(كيري|رانش|بالمكسرات|بوريو|هوهوز)$/);
+    if(m && byCatName[p.cat+"|"+m[1]]){ labels.unshift(m[2]); name=m[1]; continue; }
+    break;
+  }
+  return {base:name, label:labels.join(" + ")};
+}
+let GROUPS=null;
+function buildGroups(){
+  const byCatName={};
+  DATA.products.forEach(p=>{ byCatName[p.cat+"|"+p.name.trim().replace(/\s+/g," ")]=p; });
+  const map=new Map();
+  DATA.products.forEach(p=>{
+    const {base,label}=baseOf(p,byCatName);
+    const key=p.cat+"|"+base;
+    if(!map.has(key)) map.set(key,{key,cat:p.cat,base,options:[]});
+    const g=map.get(key);
+    if(p.variants && p.variants.length){
+      p.variants.forEach(v=>g.options.push({pid:p.id,variant_id:v.id,name:p.name+" ("+v.name+")",label:v.name,price:v.price,prod:p}));
+    }else{
+      g.options.push({pid:p.id,variant_id:null,name:p.name,label:label||"عادي",price:p.price,prod:p});
+    }
+  });
+  GROUPS=[...map.values()];
+  GROUPS.forEach(g=>{
+    g.options.sort((a,b)=>a.price-b.price);
+    g.minPrice=Math.min(...g.options.map(o=>o.price));
+    // duplicate labels (e.g. two شيبسي): disambiguate by price in label display only
+    const seen={};
+    g.options.forEach(o=>{ if(seen[o.label]) o.label=o.label+" — "+fmt(o.price); seen[o.label]=1; });
+  });
+  return GROUPS;
+}
+function groupCartQty(g){ return g.options.reduce((s,o)=>s+cartQty(o.pid+":"+(o.variant_id||"")),0); }
 function renderMenu(){
-  const list = DATA.products.filter(p=> query ? p.name.includes(query) : p.cat===activeCat);
+  if(!GROUPS) buildGroups();
+  const list = GROUPS.filter(g=> query
+    ? (g.base.includes(query) || g.options.some(o=>o.name.includes(query)))
+    : g.cat===activeCat);
   const catName = query ? "نتائج البحث" : (DATA.categories.find(c=>c.id===activeCat)||{}).name;
   let h = `<h2 class="sec">${esc(catName||"")} <span style="color:var(--muted);font-size:14px">(${list.length} صنف)</span></h2>`;
   if(!list.length) h += `<div class="empty">مفيش أصناف مطابقة، جرّب كلمة تانية.</div>`;
-  h += `<div class="grid">` + list.map(p=>{
-    const {price,variant} = priceOf(p);
-    const key = p.id + ":" + (variant?variant.id:"");
-    const q = cartQty(key);
-    const sizes = (p.variants&&p.variants.length) ? `<div class="sizes">` + p.variants.map((v,i)=>
-      `<button class="size ${(selSize[p.id]||0)===i?'on':''}" onclick="setSize(${p.id},${i})">${esc(v.name)} — ${fmt(v.price)}</button>`).join("") + `</div>` : "";
-    const action = q===0
-      ? `<button class="add" onclick="addItem(${p.id})">أضف +</button>`
-      : `<div class="qty"><button onclick="chg('${key}',-1)" aria-label="تقليل">−</button><b>${q}</b><button onclick="chg('${key}',1)" aria-label="زيادة">+</button></div>`;
-    return `<div class="card"><img class="thumb" src="${IMGS[imgFor(p)]}" alt="${esc(p.name)}" loading="lazy" decoding="async"><div class="body"><h3>${esc(p.name)}</h3>${sizes}<div class="row"><span class="price">${fmt(price)}</span>${action}</div></div></div>`;
+  h += `<div class="grid">` + list.map(g=>{
+    const rep=g.options[0].prod, q=groupCartQty(g), multi=g.options.length>1;
+    const priceTxt = multi ? `يبدأ من ${fmt(g.minPrice)}` : fmt(g.minPrice);
+    const badges = (multi?`<span class="choices">${g.options.length} اختيارات</span>`:"") + (q?` <span class="incart">في السلة × ${q}</span>`:"");
+    return `<div class="card" role="button" tabindex="0" aria-label="${esc(g.base)}" onclick="openProduct('${g.key.replace(/'/g,"\\'")}')" onkeydown="if(event.key==='Enter')openProduct('${g.key.replace(/'/g,"\\'")}')">
+      <img class="thumb" src="${IMGS[imgFor(rep)]}" alt="${esc(g.base)}" loading="lazy" decoding="async">
+      <div class="body"><h3>${esc(g.base)}</h3>${badges?`<div>${badges}</div>`:""}
+      <div class="row"><span class="price">${priceTxt}</span>
+      <button class="add" onclick="event.stopPropagation();openProduct('${g.key.replace(/'/g,"\\'")}')">${multi?"اختر الحجم":"أضف +"}</button></div></div></div>`;
   }).join("") + `</div>`;
   document.getElementById("menu").innerHTML = h;
   updateBadge();
 }
+/* ===== Product modal (bottom sheet) ===== */
+let curGroup=null, curOpt=0, curQty=1;
+function openProduct(key){
+  if(!GROUPS) buildGroups();
+  curGroup=GROUPS.find(g=>g.key===key); if(!curGroup) return;
+  curOpt=0; curQty=1;
+  renderProduct();
+  document.getElementById("prodSheet").classList.add("open");
+  document.body.style.overflow="hidden";
+}
+function closeProduct(){
+  document.getElementById("prodSheet").classList.remove("open");
+  document.body.style.overflow="";
+}
+function pickOpt(i){ curOpt=i; renderProduct(true); }
+function prodQty(d){ curQty=Math.max(1,Math.min(99,curQty+d)); renderProduct(true); }
+function toggleProdNote(n){
+  const el=document.getElementById("prodNote"); if(!el) return;
+  const parts=el.value.split("،").map(x=>x.trim()).filter(Boolean);
+  const ix=parts.indexOf(n); if(ix>=0)parts.splice(ix,1); else parts.push(n);
+  el.value=parts.join("، "); renderProduct(true);
+}
+function renderProduct(keepNote){
+  const g=curGroup, o=g.options[curOpt];
+  const noteVal = keepNote && document.getElementById("prodNote") ? document.getElementById("prodNote").value : "";
+  const multi=g.options.length>1;
+  const opts = multi ? `<label>اختر ${g.options.some(x=>/كبير|وسط|صغير/.test(x.label))?"الحجم":"النوع"}</label><div class="optlist">` +
+    g.options.map((x,i)=>`<button class="opt ${i===curOpt?'on':''}" onclick="pickOpt(${i})" aria-pressed="${i===curOpt}">
+      <span><span class="dot"></span>${esc(x.label)}</span><span class="op">${fmt(x.price)}</span></button>`).join("") + `</div>` : "";
+  const chips=(DATA.store.quick_notes||[]).map(n=>
+    `<button class="chip ${noteVal.split("،").map(x=>x.trim()).includes(n)?'on':''}" onclick="toggleProdNote('${esc(n)}')">${esc(n)}</button>`).join("");
+  document.getElementById("prodPanel").innerHTML=`
+    <button class="close" onclick="closeProduct()" aria-label="إغلاق">✕</button>
+    <img class="pimg" src="${IMGS[imgFor(o.prod)]}" alt="${esc(o.name)}">
+    <h3 class="ptitle">${esc(g.base)}</h3>
+    <div class="psub">${multi?esc(o.name):""} <span class="price">${fmt(o.price)}</span></div>
+    ${opts}
+    <div class="prow"><span style="font-weight:800">الكمية</span>
+      <div class="qty"><button onclick="prodQty(-1)" aria-label="تقليل">−</button><b>${curQty}</b><button onclick="prodQty(1)" aria-label="زيادة">+</button></div></div>
+    <label for="prodNote">ملاحظة على الصنف ده بس (اختياري)</label>
+    <input class="itemnote" id="prodNote" placeholder="مثال: بدون بصل، سبايسي..." value="${esc(noteVal)}">
+    <div class="chips">${chips}</div>
+    <button class="submit" onclick="addFromModal()">أضف للسلة — ${fmt(o.price*curQty)}</button>`;
+  document.getElementById("prodNote").value=noteVal;
+}
+function addFromModal(){
+  const o=curGroup.options[curOpt];
+  const key=o.pid+":"+(o.variant_id||"");
+  const note=(document.getElementById("prodNote")||{}).value||"";
+  const ex=cart.find(x=>x.key===key);
+  if(ex){ ex.quantity+=curQty;
+    if(note.trim()){ const parts=(ex.item_notes||"").split("،").map(x=>x.trim()).filter(Boolean);
+      note.split("،").map(x=>x.trim()).filter(Boolean).forEach(n=>{ if(!parts.includes(n))parts.push(n); });
+      ex.item_notes=parts.join("، "); }
+  } else {
+    cart.push({key,product_id:o.pid,variant_id:o.variant_id,name:o.name,price:o.price,quantity:curQty,item_notes:note.trim()});
+  }
+  saveCart(); closeProduct(); renderMenu(); toast("اتضاف للسلة ✓");
+}
+document.getElementById("prodSheet").addEventListener("click",e=>{ if(e.target.id==="prodSheet") closeProduct(); });
+document.addEventListener("keydown",e=>{ if(e.key==="Escape") closeProduct(); });
 function setSize(pid,i){ selSize[pid]=i; renderMenu(); }
 function saveCart(){ localStorage.setItem(LS+"cart", JSON.stringify(cart)); }
 function addItem(pid){
