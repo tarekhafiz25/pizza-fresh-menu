@@ -114,7 +114,7 @@ header .hbg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;op
 header .hshade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.55),rgba(20,2,4,.72) 70%,rgba(74,5,8,.85))}
 header .hcontent{position:relative;z-index:2}
 header h1,header p{text-shadow:0 2px 10px rgba(0,0,0,.8)}
-.qrfab{position:fixed;bottom:calc(92px + env(safe-area-inset-bottom));inset-inline-end:14px;z-index:35;background:var(--orange);color:#fff;border:0;border-radius:999px;padding:13px 18px;font-size:15px;font-weight:800;min-height:52px;box-shadow:0 10px 24px rgba(227,6,19,.4);cursor:pointer;font-family:inherit}
+.qrbtn{display:inline-flex;align-items:center;gap:8px;margin-top:14px;background:var(--orange);color:#fff;border:2px solid rgba(255,255,255,.85);border-radius:999px;padding:12px 22px;font-size:15.5px;font-weight:800;min-height:48px;box-shadow:0 10px 24px rgba(227,6,19,.45);cursor:pointer;font-family:inherit;position:relative;z-index:2}
 #qrSheet{z-index:55}
 .qrpanel{text-align:center}
 .qrpanel img.qrlogo{width:96px;height:96px;border-radius:50%;border:3px solid var(--orange);object-fit:cover}
@@ -163,6 +163,7 @@ header h1,header p{text-shadow:0 2px 10px rgba(0,0,0,.8)}
   <img id="logo" alt="شعار بيتزا فريش">
   <h1 id="storeTitle">بيتزا فريش</h1>
   <p id="storeTag">بيتزا • فطير • كريب • مكرونة — اطلب أونلاين</p>
+  <button class="qrbtn" id="qrFab" onclick="openQr()" aria-label="باركود المنيو">▦ باركود المنيو</button>
   </div>
 </header>
 <div class="topbar" id="topbar">
@@ -227,7 +228,6 @@ header h1,header p{text-shadow:0 2px 10px rgba(0,0,0,.8)}
   <div class="panel" id="prodPanel"></div>
 </div>
 
-<button class="qrfab" id="qrFab" onclick="openQr()" aria-label="باركود المنيو">▦ باركود المنيو</button>
 <div class="sheet" id="qrSheet" role="dialog" aria-modal="true" aria-label="باركود المنيو" onclick="if(event.target===this)closeQr()">
   <div class="panel qrpanel">
     <button class="close" onclick="closeQr()" aria-label="إغلاق">✕</button>
@@ -268,7 +268,7 @@ let cart = JSON.parse(localStorage.getItem(LS+"cart") || "[]");
 const selSize = {};
 
 /* ===== i18n: full AR/EN ===== */
-let lang=localStorage.getItem(LS+"lang")||"ar";
+let lang=localStorage.getItem(LS+"lang")==="en"?"en":"ar"; /* default Arabic; only explicit toggle switches */
 const isEn=()=>lang==="en";
 const L=(ar,en)=>isEn()?en:ar;
 const TR_PHRASES=[["3 أنواع شوكولاتة وبندق", "3 Chocolate Types & Hazelnut"], ["زبيب وجوز هند", "Raisins & Coconut"], ["جمبري وسبيط وكابوريا", "Shrimp, Squid & Crab"], ["جبنة زيادة", "Extra Cheese"], ["جبنه زياده", "Extra Cheese"], ["وش جبنة", "Cheese Topping"], ["جوز هند", "Coconut"], ["مشكل لحوم", "Mixed Meats"], ["مشكل جبن", "Mixed Cheese"], ["حلو فريش", "Fresh Sweet"]], TR_WORDS={"بيتزا": "Pizza", "فطيرة": "Feteer", "فطيره": "Feteer", "فطير": "Feteer", "كريب": "Crepe", "مكرونة": "Pasta", "مكرونه": "Pasta", "بسطرمة": "Basterma", "بسطرمه": "Basterma", "تونة": "Tuna", "جمبري": "Shrimp", "سبيط": "Squid", "كابوريا": "Crab", "سجق": "Sujouk", "سدق": "Sujouk", "سلامي": "Salami", "سوبريم": "Supreme", "سوسيس": "Sausage", "فراخ": "Chicken", "رانش": "Ranch", "كيري": "Kiri", "لحمة": "Beef", "لحمه": "Beef", "لحم": "Beef", "مارجريتا": "Margherita", "مشروم": "Mushroom", "مشكل": "Mixed", "جبن": "Cheese", "جبنة": "Cheese", "جبنه": "Cheese", "لحوم": "Meats", "خضار": "Vegetables", "صلصه": "Sauce", "صلصة": "Sauce", "سيفود": "Seafood", "نجرسكو": "Negresco", "نجرَسكو": "Negresco", "بغاشة": "Baghasha", "حلو": "Sweet", "شوكولاتة": "Chocolate", "شكولاته": "Chocolate", "بندق": "Hazelnut", "زبيب": "Raisins", "قشطة": "Qashta", "كاستر": "Custard", "لوتس": "Lotus", "مكسرات": "Nuts", "مربى": "Jam", "مشلتت": "Meshaltet", "بلدي": "Baladi", "جاموسي": "Buffalo", "ميكس": "Mix", "مكس": "Mix", "عادي": "Regular", "زيادة": "Extra", "زياده": "Extra", "كبير": "Large", "وسط": "Medium", "صغير": "Small", "صغيره": "Small", "بالمكسرات": "with Nuts", "بالقشطة": "with Qashta", "بالشوكولاتة": "with Chocolate", "بوريو": "Oreo", "هوهوز": "HoHos", "رومي": "Roumi", "موتزاريلا": "Mozzarella", "مفرومة": "Minced", "بالخضار": "with Vegetables", "علي": "with", "اضافه": "Extra", "إضافة": "Extra", "باكت": "Packet", "بطاطس": "Fries", "بيبسى": "Pepsi", "بيبسي": "Pepsi", "لتر": "Liter", "شيبسي": "Chips", "علبه": "Box", "كاتشب": "Ketchup", "مياه": "Water", "معدانية": "Mineral", "المعدنية": "Mineral", "و": "&", "أنواع": "Types"};
@@ -921,7 +921,7 @@ function setTxt(id,ar,en){ const el=document.getElementById(id); if(el) el.textC
 function applyLang(){ const en=isEn();
   document.documentElement.lang=en?"en":"ar"; document.documentElement.dir=en?"ltr":"rtl";
   document.title=L("بيتزا فريش - المنيو الإلكتروني","Pizza Fresh - Online Menu");
-  ["langBtn","langBtnTop"].forEach(id=>{ const b=document.getElementById(id); if(b)b.textContent=en?"العربية":"EN"; });
+  ["langBtn","langBtnTop"].forEach(id=>{ const b=document.getElementById(id); if(b)b.textContent=en?"AR":"EN"; });
   setTxt("storeTitle","بيتزا فريش","Pizza Fresh");
   setTxt("storeTag","بيتزا • فطير • كريب • مكرونة — اطلب أونلاين","Pizza • Feteer • Crepe • Pasta — Order online");
   setTxt("menuBtnTxt","المنيو","Menu");
