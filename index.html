@@ -145,6 +145,9 @@ h1,h2,h3,p{margin:0}
 .foot-row{display:flex;gap:8px;flex-wrap:wrap}
 .foot-row .btn{flex:1}
 .hint{color:var(--ink-soft);font-size:13px;text-align:center}
+.wa-help{display:inline-flex;align-items:center;justify-content:center;gap:6px;align-self:center;min-height:36px;padding:4px 10px;color:var(--ink-soft);font-size:13px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.wa-fallback{display:flex;flex-direction:column;gap:8px;padding:12px;border:1.5px solid var(--danger);border-radius:12px;background:var(--surface)}
+.wa-fallback p{margin:0;color:var(--danger);font-weight:800;text-align:center}
 
 /* cart contents */
 .clines{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
@@ -2770,7 +2773,7 @@ function fixState(s){
 }
 let PUB=fixState(JSON.parse($('#app-data').textContent));
 let S=clone(PUB),admin=null,dirty=false,busy=false;
-const ui={sel:{},rv:{name:'',stars:5,text:''},info:null,q:'',cat:'all',cart:false,admin:false,tab:'products',editor:null,login:false,showErr:false,orderNo:'',loginErr:'',confirm:'',msg:'',admCat:'all',catView:''};
+const ui={sel:{},rv:{name:'',stars:5,text:''},info:null,q:'',cat:'all',cart:false,admin:false,tab:'products',editor:null,login:false,showErr:false,orderNo:'',loginErr:'',confirm:'',msg:'',relayFailed:false,admCat:'all',catView:''};
 let cart=sget('localStorage',LS_NS+'cart')||{};
 const cust=Object.assign({name:'',phone:'',mode:'pickup',pay:'cash',zone:'',area:'',address:'',notes:''},sget('localStorage',LS_NS+'cust')||{});
 const ED={prod:()=>S.products,cat:()=>S.cats,zone:()=>S.zones,user:()=>S.users,review:()=>S.reviews};
@@ -3101,6 +3104,10 @@ const TR={
   cashNum:['للدفع كاش على الرقم','Cash payment number'],copyNum:['نسخ الرقم','Copy number'],
   numCopied:['اتنسخ الرقم ✓ ','Number copied ✓ '],
   relayHint:['الطلب هيتبعت مباشرة لبرنامج الكاشير.','Your order will be sent directly to the cashier system.'],
+  waHelp:['محتاج مساعدة؟ تواصل عبر واتساب','Need help? Contact us on WhatsApp'],
+  waSend:['إرسال الطلب عبر واتساب','Send order via WhatsApp'],
+  relayFail:['تعذر إرسال الطلب مباشرة.','Direct order sending failed.'],
+  relayFailHint:['طلبك لسه في السلة. اضغط الزرار اللي تحت لإرساله عبر واتساب.','Your order is still in the cart. Tap the button below to send it via WhatsApp.'],
   addedCart:['اتضاف للسلة ✓','Added to cart ✓']
 };
 const t=k=>(TR[k]||[k,k])[LANG==='en'?1:0];
@@ -3415,13 +3422,20 @@ function renderCart(){
     '<div id="sum"></div>'+
     (ui.msg?'<div class="field"><label for="msg-box">انسخ نص الطلب من هنا</label><textarea id="msg-box" class="input msgbox" readonly>'+esc(ui.msg)+'</textarea></div>':'');
   }
+  const hasRelay=!!(relayCfg().relay||relayCfg().pos);
   const foot=L.length?
-    '<div class="sheet-foot">'+(relayCfg().relay||relayCfg().pos?'<button type="button" id="confirm-order" class="btn btn-gold wide" data-act="confirm-order">'+t('confirmOrder')+'</button><p class="hint">'+t('relayHint')+'</p>':'')+'<a id="send" class="btn btn-green wide" href="'+esc(waHref())+'" target="_blank" rel="noopener" data-act="send">'+ico('chat',22)+' إرسال الطلب عبر واتساب</a><p class="hint">يفتح واتساب برسالة جاهزة بتفاصيل طلبك، اضغط إرسال هناك لإتمام الطلب.</p><div class="foot-row"><button type="button" class="btn btn-ghost sm" data-act="copy-msg">'+ico('copy',16)+' نسخ نص الطلب</button><button type="button" class="btn btn-ghost sm" data-act="clear-cart">تفريغ السلة</button></div></div>':'';
+    '<div class="sheet-foot">'+(hasRelay?
+      '<button type="button" id="confirm-order" class="btn btn-gold wide" data-act="confirm-order">'+t('confirmOrder')+'</button><p class="hint">'+t('relayHint')+'</p>'+
+      (ui.relayFailed?
+        '<div class="wa-fallback" id="wa-fallback" role="alert"><p>'+t('relayFail')+'</p><a id="send" class="btn btn-green wide" href="'+esc(waHref())+'" target="_blank" rel="noopener" data-act="send">'+ico('chat',22)+' '+t('waSend')+'</a><p class="hint">'+t('relayFailHint')+'</p></div>':
+        '<a id="send" class="wa-help" href="'+esc(waHref())+'" target="_blank" rel="noopener" data-act="send">'+ico('chat',16)+' '+t('waHelp')+'</a>')
+      :'<a id="send" class="btn btn-green wide" href="'+esc(waHref())+'" target="_blank" rel="noopener" data-act="send">'+ico('chat',22)+' '+t('waSend')+'</a><p class="hint">يفتح واتساب برسالة جاهزة بتفاصيل طلبك، اضغط إرسال هناك لإتمام الطلب.</p>')+
+    '<div class="foot-row"><button type="button" class="btn btn-ghost sm" data-act="copy-msg">'+ico('copy',16)+' نسخ نص الطلب</button><button type="button" class="btn btn-ghost sm" data-act="clear-cart">تفريغ السلة</button></div></div>':'';
   const had=!!ov.firstChild,oldB=$('#cart-body'),sc=oldB?oldB.scrollTop:0;
   ov.innerHTML='<div class="overlay" data-bg="cart"><div class="sheet'+(had?' still':'')+'" role="dialog" aria-modal="true" aria-labelledby="ct" tabindex="-1"><div class="sheet-head"><h2 id="ct">'+t('cartTitle')+'</h2><button type="button" class="iconbtn" data-act="close-cart" aria-label="إغلاق السلة">'+ico('x')+'</button></div><div class="sheet-body" id="cart-body">'+body+'</div>'+foot+'</div></div>';
   renderSum();lockBody();const nb2=$('#cart-body');if(nb2)nb2.scrollTop=sc;
 }
-function openCart(){if(!lines().length||!isOpen())return;ui.cart=true;ui.orderNo=newOrderNo();ui.showErr=false;ui.msg='';renderCart();const sh=$('#ov-cart .sheet');if(sh)sh.focus({preventScroll:true})}
+function openCart(){if(!lines().length||!isOpen())return;ui.cart=true;ui.orderNo=newOrderNo();ui.showErr=false;ui.msg='';ui.relayFailed=false;renderCart();const sh=$('#ov-cart .sheet');if(sh)sh.focus({preventScroll:true})}
 function closeLayer(n){
   if(n==='cart'){ui.cart=false;renderCart();const b=$('[data-fk="cb"]');if(b)b.focus({preventScroll:true})}
   else if(n==='admin'){ui.admin=false;renderAdmin()}
@@ -3468,7 +3482,7 @@ function relayPayload(){
 async function submitRelay(btn){
   const er=errors();
   if(Object.keys(er).length){ui.showErr=true;renderCart();const bad=$('#cart-body .field.bad');if(bad&&bad.scrollIntoView)bad.scrollIntoView({block:'center'});return}
-  const cfg=relayCfg(),p=relayPayload();
+  const cfg=relayCfg(),p=relayPayload();ui.relayFailed=false;
   if(btn){btn.disabled=true;btn.textContent=t('sending')}
   let sent=null;
   try{
@@ -3489,16 +3503,18 @@ async function submitRelay(btn){
       if(d&&d.success)sent=d;else throw new Error((d&&d.message)||'relay failed');
     }
     if(sent){
+      ui.relayFailed=false;
       sset('localStorage',LS_NS+'last_order',cart);
       track('order',p.total);
       cart={};itemNotes={};saveCart();saveNotes();ui.cart=false;renderCart();renderMenu();renderCartBar();
       toast((LANG==='en'?'Order received ✓ Order no.: ':'تم استلام طلبك بنجاح ✓ رقم الطلب: ')+(sent.invoice_number||sent.external_id||p.external_id));
     }else{
-      window.open(waHref(),'_blank','noopener');
+      throw new Error('relay failed');
     }
   }catch(e){
-    toast(LANG==='en'?'Direct sending failed, sending via WhatsApp':'تعذر الإرسال المباشر، هنبعت واتساب');
-    window.open(waHref(),'_blank','noopener');
+    ui.relayFailed=true;renderCart();
+    toast(LANG==='en'?'Direct sending failed. Send the order via WhatsApp below.':'تعذر الإرسال المباشر، ابعت الطلب واتساب من الزرار اللي ظهر');
+    const fb=$('#wa-fallback');if(fb&&fb.scrollIntoView)fb.scrollIntoView({block:'center'});
   }finally{
     if(btn&&document.body.contains(btn)){btn.disabled=false;btn.textContent=t('confirmOrder')}
   }
