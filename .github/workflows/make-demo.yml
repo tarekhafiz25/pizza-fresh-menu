@@ -1,0 +1,32 @@
+name: make-demo
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build demo.html from index.html
+        run: |
+          cat > make.py <<'PY'
+          import re
+          s = open('index.html', encoding='utf-8').read()
+          for k in ['waNumber','instapayNumber','cashNumber','vodafoneNumber','instapayUrl','facebookUrl','relayUrl','relayKey','posUrl']:
+              s = re.sub(r'"' + k + r'":"[^"]*"', '"' + k + '":""', s)
+          s = s.replace('01000783581', '')
+          s = s.replace('<title>بيتزا فريش</title>', '<title>بيتزا فريش — نسخة تجريبية DEMO</title>')
+          snippet = r"""<style>#demoBar{position:fixed;top:0;left:0;right:0;z-index:99999;background:#111;color:#fff;font-family:system-ui,sans-serif;padding:10px 12px;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,.35);line-height:1.9}#demoBar b{color:#ffd23f}#demoBar input{padding:8px;border-radius:8px;border:1px solid #555;max-width:230px}#demoBar button{padding:8px 14px;border-radius:8px;border:0;background:#e4002b;color:#fff;font-weight:700;cursor:pointer}body{padding-top:86px!important}</style><div id='demoBar'><b>DEMO — نسخة تجريبية</b> أدخل رقم واتساب مطعمك (بكود الدولة) لتصل الطلبات إليه مباشرة: <input id='demoWa' inputmode='tel' placeholder='2010xxxxxxxxx'> <button id='demoWaBtn' type='button'>حفظ الرقم</button> <span id='demoWaMsg'></span></div><script>try{localStorage.removeItem('pizzafresh_relay');localStorage.removeItem('pizzafresh_key');localStorage.removeItem('pizzafresh_pos');}catch(e){}(function(){var inp=document.getElementById('demoWa'),btn=document.getElementById('demoWaBtn'),msg=document.getElementById('demoWaMsg'),saved='';try{saved=localStorage.getItem('pizzafresh_wa')||'';}catch(e){}if(saved){inp.value=saved;msg.textContent='الرقم الحالي محفوظ على هذا الجهاز';}btn.addEventListener('click',function(){var d=inp.value.replace(/[^0-9]/g,'');if(d.indexOf('00')===0)d=d.slice(2);if(d.charAt(0)==='0')d='20'+d.slice(1);if(d.length<10){msg.textContent='أدخل رقم واتساب صحيح مع كود الدولة';return;}try{localStorage.setItem('pizzafresh_wa',d);}catch(e){}msg.textContent='تم الحفظ، جارٍ التحديث...';setTimeout(function(){location.reload();},400);});})();</script>"""
+          parts = s.rsplit('</body>', 1)
+          s = parts[0] + snippet + '</body>' + parts[1] if len(parts) == 2 else s + snippet
+          open('demo.html', 'w', encoding='utf-8').write(s)
+          print('demo bytes', len(s))
+          PY
+          python3 make.py
+      - name: Commit demo.html
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add demo.html
+          if git diff --cached --quiet; then echo 'no changes'; else git commit -m 'demo: full Pizza Fresh menu copy with client WhatsApp entry'; git push; fi
