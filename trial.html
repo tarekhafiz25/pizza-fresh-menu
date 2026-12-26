@@ -1,0 +1,126 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pizza Fresh — Trial | تجريبي</title><style>
+:root{--bg:#fff8ee;--card:#ffffff;--ink:#17200f;--muted:#4b5542;--brand:#b91c1c;--brand2:#7f1d1d;--line:#d8cbb8;--ok:#15803d;--warn:#b45309}
+[data-theme=dark]{--bg:#11150d;--card:#1d2417;--ink:#fff7e8;--muted:#d6ddc9;--brand:#ef4444;--brand2:#991b1b;--line:#4b5542;--ok:#4ade80;--warn:#fbbf24}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:96px}
+button{font:inherit;min-height:52px;border-radius:14px;border:2px solid var(--ink);cursor:pointer;font-weight:800;padding:10px 16px;background:var(--card);color:var(--ink)}
+button.primary{background:var(--brand);border-color:var(--brand2);color:#fff}button:disabled{opacity:.45}
+input,textarea{font:inherit;width:100%;min-height:52px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);padding:12px}
+header{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:3px solid var(--brand);padding:10px 14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+h1{font-size:22px;margin:0}.trial{background:var(--warn);color:#111;padding:4px 10px;border-radius:999px;font-weight:900}
+.notice{margin:12px;background:#fef3c7;color:#92400e;border:2px solid #b45309;border-radius:14px;padding:12px;font-weight:700}
+[data-theme=dark] .notice{background:#451a03;color:#fde68a}
+main{max-width:980px;margin:auto;padding:0 12px}h2{margin:22px 0 10px}
+.cats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.cat{padding:0;overflow:hidden;text-align:start}.cat img,.card img{width:100%;height:170px;object-fit:cover;display:block}.cat span{display:block;padding:12px;font-size:19px}
+.row{display:flex;gap:12px;overflow-x:auto;padding-bottom:8px}.row .card{min-width:250px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.card{background:var(--card);border:2px solid var(--line);border-radius:18px;overflow:hidden}.card .b{padding:12px}.card h3{margin:4px 0}.desc{color:var(--muted);min-height:42px}
+.badges{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.bdg{font-size:13px;font-weight:900;padding:3px 9px;border-radius:999px;border:1px solid var(--ink)}.spicy{background:#fee2e2;color:#991b1b}.veg{background:#dcfce7;color:#14532d}.new{background:#fef9c3;color:#713f12}.alg{background:#e0e7ff;color:#1e3a8a}
+.price{font-size:20px;font-weight:900}.add{width:100%;font-size:19px;margin-top:8px}
+#bar{position:fixed;inset-inline:0;bottom:0;z-index:30;background:var(--card);border-top:3px solid var(--brand);padding:10px 12px;display:flex;gap:10px;align-items:center}#bar button{flex:1;font-size:18px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;z-index:50;align-items:flex-end;justify-content:center}.modal.open{display:flex}
+.sheet{background:var(--card);color:var(--ink);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:16px}.sheet img{width:100%;height:220px;object-fit:cover;border-radius:14px}
+.opt{display:flex;justify-content:space-between;gap:8px;border:2px solid var(--line);border-radius:12px;padding:10px;margin:8px 0;min-height:52px;align-items:center}
+.step{display:none}.step.on{display:block}.dots{font-weight:900;margin:10px 0}.itemline{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding:10px 0}.qty{display:flex;gap:8px;align-items:center}.qty button{min-width:52px}
+label{display:block;font-weight:800;margin:12px 0 6px}.hint{color:var(--muted);font-size:14px}
+</style></head><body>
+<header><h1>🍕 <span data-t="brand">بيتزا فريش</span></h1><span class="trial" data-t="trial">تجريبي • TRIAL</span><span style="flex:1"></span><button id="langBtn" aria-label="Language">EN</button><button id="themeBtn" aria-label="Theme">🌙</button></header>
+<div class="notice" data-t="notice">صفحة تجريبية فقط — ليست القائمة الحقيقية. لا تُستخدم للطلبات الفعلية قبل الاعتماد.</div>
+<main>
+<h2 data-t="cats">تصفح حسب النوع</h2><div class="cats" id="cats"></div>
+<h2 data-t="most">⭐ الأكثر طلبًا</h2><div class="row" id="most"></div>
+<div id="menu"></div>
+<p class="hint" data-t="algNote">ملاحظة الحساسية (تجريبي): تظهر فقط حيث تكون واضحة من المكونات (مثل الحليب/الجبن، الغلوتين/العجين، البيض، السمك/المأكولات البحرية، المكسرات). أكّد دائمًا مع المطعم.</p>
+</main>
+<div id="bar"><strong id="barTxt">🛒 0 • 0</strong><button class="primary" id="barBtn" data-t="viewCart">عرض السلة وإتمام الطلب</button></div>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true"><div class="sheet"><button id="mClose" style="float:left">✕</button><img id="mImg" alt=""><h2 id="mName"></h2><p id="mDesc" class="desc"></p><div id="mBadges" class="badges"></div><h3 data-t="size">الحجم</h3><div id="mSizes"></div><h3 data-t="extras">إضافات</h3><div id="mExtras"></div><h3 data-t="qty">الكمية</h3><div class="qty"><button id="qMinus">−</button><strong id="qVal">1</strong><button id="qPlus">+</button><span style="flex:1"></span><strong id="mPrice"></strong></div><button class="primary add" id="mAdd"></button></div></div>
+
+<div class="modal" id="checkout" role="dialog" aria-modal="true"><div class="sheet"><button id="cClose" style="float:left">✕</button><div class="dots" id="dots"></div>
+<section class="step on" id="s1"><h2 data-t="s1">1) السلة</h2><div id="cartList"></div><button class="primary add" id="to2" data-t="next">التالي: بياناتك</button></section>
+<section class="step" id="s2"><h2 data-t="s2">2) بياناتك والتوصيل</h2><label data-t="name">الاسم</label><input id="cName" autocomplete="name"><label data-t="phone">رقم الموبايل (واتساب)</label><input id="cPhone" inputmode="tel" autocomplete="tel"><label data-t="addr">العنوان</label><textarea id="cAddr" rows="3"></textarea><p class="hint" id="savedHint"></p><button id="locBtn">📍 <span data-t="loc">إرسال موقعي (رابط خرائط)</span></button><p id="locTxt" class="hint"></p><button class="primary add" id="to3" data-t="next2">التالي: تأكيد واتساب</button></section>
+<section class="step" id="s3"><h2 data-t="s3">3) التأكيد عبر واتساب</h2><div id="summary"></div><button class="primary add" id="sendWa">💬 <span data-t="send">إرسال الطلب عبر واتساب</span></button><button class="add" id="back2" data-t="back">رجوع</button></section>
+</div></div>
+<script>
+const WA='201022663662';
+const T={ar:{brand:'بيتزا فريش',trial:'تجريبي • TRIAL',notice:'صفحة تجريبية فقط — ليست القائمة الحقيقية. لا تُستخدم للطلبات الفعلية قبل الاعتماد.',cats:'تصفح حسب النوع',most:'⭐ الأكثر طلبًا',algNote:'ملاحظة الحساسية (تجريبي): تظهر فقط حيث تكون واضحة من المكونات (مثل الحليب/الجبن، الغلوتين/العجين، البيض، السمك/المأكولات البحرية، المكسرات). أكّد دائمًا مع المطعم.',viewCart:'عرض السلة وإتمام الطلب',empty:'السلة فارغة — أضف صنفًا أولًا',add:'+ إضافة',size:'الحجم',extras:'إضافات',qty:'الكمية',addCart:'أضف إلى السلة',s1:'1) السلة',s2:'2) بياناتك والتوصيل',s3:'3) التأكيد عبر واتساب',next:'التالي: بياناتك',next2:'التالي: تأكيد واتساب',name:'الاسم',phone:'رقم الموبايل (واتساب)',addr:'العنوان',loc:'إرسال موقعي (رابط خرائط)',send:'إرسال الطلب عبر واتساب',back:'رجوع',egp:'ج.م',step:'خطوة',of:'من',total:'الإجمالي',saved:'تم حفظ بياناتك وعنوانك على هذا الجهاز للمرة القادمة.',locOk:'تم حفظ رابط الموقع وسيُرسل مع الطلب على واتساب:',locFail:'تعذّر الحصول على الموقع. يمكنك كتابة العنوان يدويًا.',fill:'من فضلك أكمل الاسم ورقم الموبايل والعنوان.',spicy:'🌶 حار',veg:'🥬 نباتي',new:'جديد',eg:'ج.م',remove:'حذف',small:'صغير',medium:'متوسط',large:'كبير',regular:'عادي',xlarge:'كبير',pizza:'بيتزا',feteer:'فطير',pasta:'باستا',crepe:'كريب',oriental:'شرقي',sides:'إضافات ومشروبات',extraCheese:'جبن إضافي',ranch:'صوص رانش',kiri:'مكعبات كيري',mushroomX:'مشروم إضافي',olives:'زيتون إضافي',msgTitle:'طلب جديد (تجريبي — trial.html)',customer:'العميل',phoneL:'الموبايل',address:'العنوان',location:'الموقع',items:'الأصناف',none:'—'},en:{brand:'Pizza Fresh',trial:'TRIAL • تجريبي',notice:'Trial page only — not the real menu. Do not use for real orders before approval.',cats:'Browse by category',most:'⭐ Most ordered',algNote:'Allergen note (trial): shown only where obvious from ingredients (e.g. milk/cheese, gluten/dough, egg, fish/seafood, nuts). Always confirm with the restaurant.',viewCart:'View cart & checkout',empty:'Cart is empty — add an item first',add:'+ Add',size:'Size',extras:'Extras',qty:'Quantity',addCart:'Add to cart',s1:'1) Cart',s2:'2) Your details & delivery',s3:'3) Confirm on WhatsApp',next:'Next: your details',next2:'Next: WhatsApp confirmation',name:'Name',phone:'Mobile number (WhatsApp)',addr:'Address',loc:'Send my location (Maps link)',send:'Send order via WhatsApp',back:'Back',egp:'EGP',step:'Step',of:'of',total:'Total',saved:'Your details and address were saved on this device for next time.',locOk:'Location link saved and will be sent with the order on WhatsApp:',locFail:'Could not get location. You can type the address manually.',fill:'Please complete name, mobile and address.',spicy:'🌶 Spicy',veg:'🥬 Veg',new:'New',eg:'EGP',remove:'Remove',small:'Small',medium:'Medium',large:'Large',regular:'Regular',xlarge:'Large',pizza:'Pizza',feteer:'Feteer',pasta:'Pasta',crepe:'Crepe',oriental:'Oriental',sides:'Sides & drinks',extraCheese:'Extra cheese',ranch:'Ranch sauce',kiri:'Kiri cubes',mushroomX:'Extra mushroom',olives:'Extra olives',msgTitle:'New order (TRIAL — trial.html)',customer:'Customer',phoneL:'Mobile',address:'Address',location:'Location',items:'Items',none:'—'}};
+let lang=localStorage.getItem('trialLang')||((navigator.language||'ar').toLowerCase().startsWith('en')?'en':'ar');
+const CATS=[['pizza','images-hq/pz_supreme.jpg'],['feteer','images-hq/ft_cheese.jpg'],['pasta','images-hq/pa_chicken.jpg'],['crepe','images-hq/cr_chicken.jpg'],['oriental','images-hq/sw_qashta.jpg'],['sides','images-hq/fries.jpg']];
+const ITEMS=[
+{id:'marg',cat:'pizza',img:'images-hq/pz_margherita.jpg',p:80,b:['veg'],a:['milk','gluten'],ar:['مارغريتا','طماطم، موزاريلا، ريحان'],en:['Margherita','Tomato, mozzarella, basil']},
+{id:'cheeseP',cat:'pizza',img:'images-hq/pz_cheese.jpg',p:110,b:['veg'],a:['milk','gluten'],ar:['بيتزا جبن','جبن موزاريلا غني على صوص طماطم'],en:['Cheese Pizza','Rich mozzarella on tomato sauce']},
+{id:'mushP',cat:'pizza',img:'images-hq/pz_mushroom.jpg',p:110,b:['veg'],a:['milk','gluten'],ar:['بيتزا مشروم','مشروم وجبن موزاريلا'],en:['Mushroom Pizza','Mushroom & mozzarella']},
+{id:'vegP',cat:'pizza',img:'images-hq/pz_veg.jpg',p:105,b:['veg'],a:['milk','gluten'],ar:['بيتزا خضار','فلفل، مشروم، زيتون وخضار مشكّلة'],en:['Veggie Pizza','Peppers, mushroom, olives & mixed veg']},
+{id:'chickP',cat:'pizza',img:'images-hq/pz_chicken.jpg',p:140,b:[],a:['milk','gluten'],ar:['بيتزا فراخ','قطع فراخ متبلة وجبن موزاريلا'],en:['Chicken Pizza','Seasoned chicken & mozzarella']},
+{id:'supP',cat:'pizza',img:'images-hq/pz_supreme.jpg',p:160,b:['new'],a:['milk','gluten'],ar:['بيتزا سوبريم','تشكيلة لحوم وخضار وجبن'],en:['Supreme Pizza','Mixed meats, veg & cheese']},
+{id:'sujP',cat:'pizza',img:'images-hq/pz_sujouk.jpg',p:150,b:['spicy'],a:['milk','gluten'],ar:['بيتزا سجق شرقي','سجق شرقي حار وجبن'],en:['Oriental Sujouk Pizza','Spicy oriental sausage & cheese']},
+{id:'tunaP',cat:'pizza',img:'images-hq/pz_tuna.jpg',p:130,b:[],a:['fish','milk','gluten'],ar:['بيتزا تونة','تونة وجبن موزاريلا'],en:['Tuna Pizza','Tuna & mozzarella']},
+{id:'shrP',cat:'pizza',img:'images-hq/pz_shrimp.jpg',p:180,b:[],a:['shellfish','milk','gluten'],ar:['بيتزا جمبري','جمبري وجبن موزاريلا'],en:['Shrimp Pizza','Shrimp & mozzarella']},
+{id:'cheeseF',cat:'feteer',img:'images-hq/ft_cheese.jpg',p:85,b:['veg'],a:['milk','gluten'],ar:['فطير جبن','فطير بالجبن البلدي'],en:['Cheese Feteer','Traditional cheese feteer']},
+{id:'chickF',cat:'feteer',img:'images-hq/ft_chicken.jpg',p:125,b:[],a:['milk','gluten'],ar:['فطير فراخ','فراخ متبلة داخل فطير شرقي'],en:['Chicken Feteer','Seasoned chicken in oriental feteer']},
+{id:'meatF',cat:'feteer',img:'images-hq/ft_mixedmeat.jpg',p:145,b:[],a:['milk','gluten'],ar:['فطير مشكل لحوم','تشكيلة لحوم داخل الفطير'],en:['Mixed Meat Feteer','Mixed meats in feteer']},
+{id:'vegF',cat:'feteer',img:'images-hq/ft_veg.jpg',p:95,b:['veg'],a:['milk','gluten'],ar:['فطير خضار','خضار مشكّلة وجبن'],en:['Veggie Feteer','Mixed veg & cheese']},
+{id:'chickPa',cat:'pasta',img:'images-hq/pa_chicken.jpg',p:110,b:[],a:['milk','gluten','egg'],ar:['باستا فراخ','فراخ وصوص كريمي'],en:['Chicken Pasta','Chicken & creamy sauce']},
+{id:'negPa',cat:'pasta',img:'images-hq/pa_negresco.jpg',p:125,b:['new'],a:['milk','gluten','egg'],ar:['نجرسكو','باستا بالفراخ والبشاميل'],en:['Negresco','Chicken pasta with béchamel']},
+{id:'mushPa',cat:'pasta',img:'images-hq/pa_mushroom.jpg',p:95,b:['veg'],a:['milk','gluten','egg'],ar:['باستا مشروم','مشروم وصوص أبيض كريمي'],en:['Mushroom Pasta','Mushroom & creamy white sauce']},
+{id:'chickCr',cat:'crepe',img:'images-hq/cr_chicken.jpg',p:95,b:[],a:['milk','gluten','egg'],ar:['كريب فراخ','فراخ وجبن داخل كريب'],en:['Chicken Crepe','Chicken & cheese in a crepe']},
+{id:'cheeseCr',cat:'crepe',img:'images-hq/cr_cheese.jpg',p:75,b:['veg'],a:['milk','gluten','egg'],ar:['كريب جبن','جبن موزاريلا ذائب'],en:['Cheese Crepe','Melted mozzarella']},
+{id:'sausCr',cat:'crepe',img:'images-hq/cr_sausage.jpg',p:105,b:['spicy'],a:['milk','gluten','egg'],ar:['كريب سوسيس حار','سوسيس حار وجبن'],en:['Spicy Sausage Crepe','Spicy sausage & cheese']},
+{id:'qash',cat:'oriental',img:'images-hq/sw_qashta.jpg',p:75,b:['new'],a:['milk','gluten'],ar:['حلويات قشطة','قشطة وعسل على شرقي'],en:['Qashta Oriental','Clotted cream & honey on oriental pastry']},
+{id:'nuts',cat:'oriental',img:'images-hq/sw_nuts.jpg',p:85,b:[],a:['nuts','milk','gluten'],ar:['شرقي مكسرات','مكسرات وعسل'],en:['Nut Oriental','Nuts & honey']},
+{id:'lotus',cat:'oriental',img:'images-hq/sw_lotus.jpg',p:80,b:[],a:['milk','gluten'],ar:['شرقي لوتس','كريمة لوتس'],en:['Lotus Oriental','Lotus cream']},
+{id:'fries',cat:'sides',img:'images-hq/fries.jpg',p:35,b:['veg'],a:[],ar:['بطاطس محمرة','بطاطس مقرمشة'],en:['Fries','Crispy fries']},
+{id:'soda',cat:'sides',img:'images-hq/soda.jpg',p:20,b:[],a:[],ar:['مشروب غازي','كانز بارد'],en:['Soft drink','Cold can']},
+{id:'water',cat:'sides',img:'images-hq/water.jpg',p:10,b:[],a:[],ar:['مياه معدنية','زجاجة مياه'],en:['Mineral water','Bottled water']}];
+const MOST=['marg','chickP','cheeseF','chickCr','fries','sujP'];
+const EXTRAS=[['extraCheese',25],['ranch',15],['kiri',20],['mushroomX',20],['olives',15]];
+const ALG={ar:{milk:'حليب',gluten:'غلوتين',egg:'بيض',fish:'سمك',shellfish:'مأكولات بحرية',nuts:'مكسرات'},en:{milk:'Milk',gluten:'Gluten',egg:'Egg',fish:'Fish',shellfish:'Shellfish',nuts:'Nuts'}};
+let cart=[],cur=null,qty=1,sizeIdx=1,extrasSel=new Set(),locLink='',step=1;
+const $=id=>document.getElementById(id),t=()=>T[lang],nameOf=i=>i[lang][0],descOf=i=>i[lang][1];
+const money=v=>v+' '+t().egp;
+function sizesFor(i){return i.cat==='sides'?[[t().regular,i.p],[t().xlarge,Math.round(i.p*1.5)]]:[[t().small,Math.round(i.p*.75)],[t().medium,i.p],[t().large,Math.round(i.p*1.35)]]}
+function badges(i){let h='';i.b.forEach(b=>h+='<span class="bdg '+b+'">'+t()[b]+'</span>');i.a.forEach(a=>h+='<span class="bdg alg">⚠ '+ALG[lang][a]+'</span>');return h}
+function card(i){return '<article class="card"><img loading="lazy" src="'+i.img+'" alt="'+nameOf(i)+'"><div class="b"><h3>'+nameOf(i)+'</h3><div class="badges">'+badges(i)+'</div><p class="desc">'+descOf(i)+'</p><span class="price">'+money(i.p)+'</span><button class="primary add" onclick="openItem(\''+i.id+'\')">'+t().add+'</button></div></article>'}
+function render(){
+document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';document.title='Pizza Fresh — '+t().trial;
+document.querySelectorAll('[data-t]').forEach(e=>{let k=e.dataset.t;if(t()[k])e.textContent=t()[k]});
+$('langBtn').textContent=lang==='ar'?'EN':'عربي';
+$('cats').innerHTML=CATS.map(c=>'<button class="cat" onclick="document.getElementById(\'sec-'+c[0]+'\').scrollIntoView({behavior:\'smooth\'})\"><img src="'+c[1]+'" alt="'+t()[c[0]]+'"><span>'+t()[c[0]]+'</span></button>').join('');
+$('most').innerHTML=MOST.map(id=>card(ITEMS.find(i=>i.id===id))).join('');
+$('menu').innerHTML=CATS.map(c=>'<h2 id="sec-'+c[0]+'">'+t()[c[0]]+'</h2><div class="grid">'+ITEMS.filter(i=>i.cat===c[0]).map(card).join('')+'</div>').join('');
+updateBar();renderCart();
+}
+function totalQty(){return cart.reduce((s,c)=>s+c.qty,0)}function totalPrice(){return cart.reduce((s,c)=>s+c.unit*c.qty,0)}
+function updateBar(){$('barTxt').textContent='🛒 '+totalQty()+' • '+money(totalPrice());$('barBtn').disabled=!cart.length;$('barBtn').textContent=cart.length?t().viewCart+' ('+totalQty()+')':t().empty}
+window.openItem=function(id){cur=ITEMS.find(i=>i.id===id);qty=1;extrasSel=new Set();let sz=sizesFor(cur);sizeIdx=cur.cat==='sides'?0:1;
+$('mImg').src=cur.img;$('mName').textContent=nameOf(cur);$('mDesc').textContent=descOf(cur);$('mBadges').innerHTML=badges(cur);
+$('mSizes').innerHTML=sz.map((s,ix)=>'<label class="opt"><span><input type="radio" name="sz" '+(ix===sizeIdx?'checked':'')+' onchange="sizeIdx='+ix+';updM()" style="width:auto;min-height:auto"> '+s[0]+'</span><strong>'+money(s[1])+'</strong></label>').join('');
+$('mExtras').innerHTML=EXTRAS.map((e,ix)=>'<label class="opt"><span><input type="checkbox" onchange="toggleX(\''+e[0]+'\',this.checked)" style="width:auto;min-height:auto"> '+t()[e[0]]+'</span><strong>+'+money(e[1])+'</strong></label>').join('');
+$('modal').classList.add('open');updM()};
+window.toggleX=function(k,on){on?extrasSel.add(k):extrasSel.delete(k);updM()};
+function unitPrice(){let s=sizesFor(cur)[sizeIdx][1];EXTRAS.forEach(e=>{if(extrasSel.has(e[0]))s+=e[1]});return s}
+function updM(){$('qVal').textContent=qty;$('mPrice').textContent=money(unitPrice()*qty);$('mAdd').textContent=t().addCart+' • '+money(unitPrice()*qty)}
+$('qPlus').onclick=()=>{qty++;updM()};$('qMinus').onclick=()=>{if(qty>1)qty--;updM()};
+$('mClose').onclick=()=>$('modal').classList.remove('open');
+$('mAdd').onclick=()=>{let ex=[...extrasSel].map(k=>t()[k]+' (+'+EXTRAS.find(e=>e[0]===k)[1]+')');cart.push({id:cur.id,name:nameOf(cur),size:sizesFor(cur)[sizeIdx][0],extras:ex,unit:unitPrice(),qty});$('modal').classList.remove('open');updateBar();renderCart()};
+function showStep(n){step=n;[1,2,3].forEach(i=>$('s'+i).classList.toggle('on',i===n));$('dots').textContent=t().step+' '+n+' '+t().of+' 3 — '+t()['s'+n];if(n===3)renderSummary()}
+function renderCart(){
+if(!cart.length){$('cartList').innerHTML='<p>'+t().empty+'</p>';return}
+$('cartList').innerHTML=cart.map((c,ix)=>'<div class="itemline"><div><strong>'+c.name+'</strong><br><span class="hint">'+c.size+(c.extras.length?' • '+c.extras.join(', '):'')+'</span></div><div class="qty"><button onclick="chg('+ix+',-1)">−</button><strong>'+c.qty+'</strong><button onclick="chg('+ix+',1)">+</button></div><strong>'+money(c.unit*c.qty)+'</strong><button onclick="del('+ix+')">'+t().remove+'</button></div>').join('')+'<p><strong>'+t().total+': '+money(totalPrice())+'</strong></p>'}
+window.chg=(ix,d)=>{cart[ix].qty+=d;if(cart[ix].qty<1)cart.splice(ix,1);updateBar();renderCart()};window.del=ix=>{cart.splice(ix,1);updateBar();renderCart()};
+$('barBtn').onclick=()=>{if(cart.length){$('checkout').classList.add('open');showStep(1)}};
+$('cClose').onclick=()=>$('checkout').classList.remove('open');
+$('to2').onclick=()=>{if(cart.length)showStep(2)};
+$('back2').onclick=()=>showStep(2);
+try{let sv=JSON.parse(localStorage.getItem('pizzaTrialCustomer')||'{}');if(sv.name)$('cName').value=sv.name;if(sv.phone)$('cPhone').value=sv.phone;if(sv.addr){$('cAddr').value=sv.addr;$('savedHint').textContent=t().saved}}catch(e){}
+$('locBtn').onclick=()=>{if(!navigator.geolocation){$('locTxt').textContent=t().locFail;return}navigator.geolocation.getCurrentPosition(p=>{locLink='https://www.google.com/maps?q='+p.coords.latitude+','+p.coords.longitude;$('locTxt').innerHTML=t().locOk+' <a href="'+locLink+'" target="_blank" rel="noopener">'+locLink+'</a>'},()=>{$('locTxt').textContent=t().locFail})};
+function saveCust(){localStorage.setItem('pizzaTrialCustomer',JSON.stringify({name:$('cName').value.trim(),phone:$('cPhone').value.trim(),addr:$('cAddr').value.trim()}))}
+function renderSummary(){$('summary').innerHTML=renderCartText().replace(/\n/g,'<br>')+'<p><strong>'+t().total+': '+money(totalPrice())+'</strong></p>'}
+function renderCartText(){return cart.map(c=>'- '+c.name+' ('+c.size+') x'+c.qty+(c.extras.length?' ['+c.extras.join(', ')+']':'')+' = '+c.unit*c.qty+' '+t().egp).join('\n')}
+$('to3').onclick=()=>{if(!$('cName').value.trim()||!$('cPhone').value.trim()||!$('cAddr').value.trim()){alert(t().fill);return}saveCust();$('savedHint').textContent=t().saved;showStep(3)};
+$('sendWa').onclick=()=>{saveCust();let lines=[t().msgTitle,'',t().customer+': '+$('cName').value.trim(),t().phoneL+': '+$('cPhone').value.trim(),t().address+': '+$('cAddr').value.trim()];if(locLink)lines.push(t().location+': '+locLink);lines.push('',t().items+':',renderCartText(),'',''+t().total+': '+totalPrice()+' '+t().egp);window.open('https://wa.me/'+WA+'?text='+encodeURIComponent(lines.join('\n')),'_blank')};
+$('langBtn').onclick=()=>{lang=lang==='ar'?'en':'ar';localStorage.setItem('trialLang',lang);render();showStep(step)};
+let th=localStorage.getItem('trialTheme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');function setTh(v){document.documentElement.dataset.theme=v;$('themeBtn').textContent=v==='dark'?'☀️':'🌙';localStorage.setItem('trialTheme',v)}setTh(th);
+$('themeBtn').onclick=()=>setTh(document.documentElement.dataset.theme==='dark'?'light':'dark');
+render();showStep(1);
+</script></body></html>
