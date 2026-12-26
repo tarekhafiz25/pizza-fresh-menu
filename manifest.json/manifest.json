@@ -1,0 +1,14 @@
+{
+  "name": "بيتزا فريش",
+  "short_name": "بيتزا فريش",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "dir": "rtl",
+  "lang": "ar",
+  "background_color": "#ffffff",
+  "theme_color": "#b91c1c",
+  "icons": [
+    {"src": "og.jpg", "sizes": "512x512", "type": "image/jpeg", "purpose": "any"}
+  ]
+}
