@@ -1,0 +1,46 @@
+name: Inject menu upgrade
+on:
+  push:
+    branches: [main]
+    paths: [upgrade.js, upgrade-config.js, manifest.json, sw.js, '.github/workflows/upgrade-inject.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  inject:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inject upgrade scripts into index.html
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          p = pathlib.Path('index.html')
+          s = p.read_text(encoding='utf-8', errors='ignore')
+          changed = False
+          if 'manifest.json' not in s:
+              link = '<link rel="manifest" href="manifest.json">'
+              if '</head>' in s:
+                  s = s.replace('</head>', link + '</head>', 1); changed = True
+          if 'upgrade.js' not in s:
+              snippet = '<script src="upgrade-config.js"></script><script src="upgrade.js"></script>'
+              if '</body>' in s:
+                  head, sep, tail = s.rpartition('</body>')
+                  s = head + snippet + sep + tail; changed = True
+              else:
+                  s += snippet; changed = True
+          if changed:
+              p.write_text(s, encoding='utf-8')
+              print('injected')
+          else:
+              print('already injected')
+          PY
+      - name: Commit injection
+        run: |
+          if git diff --quiet; then echo "no changes"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "chore: inject menu upgrade scripts"
+          git push
