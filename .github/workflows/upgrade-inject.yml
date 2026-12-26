@@ -12,6 +12,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Move nested upgrade files to root
+        run: |
+          for f in upgrade.js upgrade-config.js manifest.json sw.js; do if [ -f "$f/$f" ]; then mv "$f/$f" "$f.tmp"; rm -rf "$f"; mv "$f.tmp" "$f"; echo "moved $f"; fi; done
       - name: Inject upgrade scripts into index.html
         run: |
           python3 - <<'PY'
@@ -38,9 +41,9 @@ jobs:
           PY
       - name: Commit injection
         run: |
-          if git diff --quiet; then echo "no changes"; exit 0; fi
+          git add -A
+          if git diff --cached --quiet; then echo "no changes"; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add index.html
           git commit -m "chore: inject menu upgrade scripts"
           git push
