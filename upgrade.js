@@ -72,9 +72,6 @@ function buildPayPanel(){
    if(!sel.querySelector('[value="'+o[0]+'"]')){var op=document.createElement('option');op.value=o[0];op.textContent=o[1];sel.appendChild(op)}
   });
  });
- var btn=document.createElement('button');btn.textContent='💳 الدفع الإلكتروني';btn.id='mu-pay-btn';
- btn.style.cssText='position:fixed;bottom:14px;left:14px;z-index:9999;background:#111827;color:#fff;border:0;border-radius:999px;padding:10px 16px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.3)';
- document.body.appendChild(btn);
  var last=ls('last')||[];
  var re=document.createElement('button');re.textContent='🔁 إعادة آخر طلب';re.id='mu-reorder-btn';
  re.style.cssText='position:fixed;bottom:60px;left:14px;z-index:9999;background:#059669;color:#fff;border:0;border-radius:999px;padding:10px 16px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.3)';
@@ -101,7 +98,6 @@ function buildPayPanel(){
   +'<div style="font-size:12px;color:#6b7280;margin-top:8px">بعد التحويل، أكّد طلبك وطريقة الدفع عبر واتساب أو عند إتمام الطلب.</div>'
   +'<button id="mu-install" style="display:none;margin-top:10px;background:#b91c1c;color:#fff;border:0;border-radius:8px;padding:8px 14px;cursor:pointer">تثبيت التطبيق على الجهاز</button>';
  document.body.appendChild(panel);
- btn.onclick=function(){panel.style.display=panel.style.display==='none'?'block':'none';var ib=panel.querySelector('#mu-install');if(ib)ib.style.display=deferredPrompt?'inline-block':'none'};
  panel.querySelector('#mu-pay-close').onclick=function(){panel.style.display='none'};
  var ib=panel.querySelector('#mu-install');if(ib)ib.onclick=function(){if(deferredPrompt){deferredPrompt.prompt();deferredPrompt=null}};
 }
