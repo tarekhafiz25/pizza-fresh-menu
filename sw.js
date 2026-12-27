@@ -1,4 +1,4 @@
-var CACHE='mu-pizza-fresh-v1';
+var CACHE='mu-pizza-fresh-v2';
 var CORE=['./','index.html','manifest.json','upgrade-config.js','upgrade.js','og.jpg'];
 self.addEventListener('install',function(e){e.waitUntil(caches.open(CACHE).then(function(c){return c.addAll(CORE)}).then(function(){return self.skipWaiting()}))});
 self.addEventListener('activate',function(e){e.waitUntil(caches.keys().then(function(k){return Promise.all(k.filter(function(x){return x!==CACHE}).map(function(x){return caches.delete(x)}))}).then(function(){return self.clients.claim()}))});
