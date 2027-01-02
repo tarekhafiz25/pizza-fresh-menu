@@ -51,9 +51,9 @@ function section(title,items,btnText,onclick){
 function init(){
  var arts=articles();if(arts.length<3)return;
  var main=$('main')||document.body;
- var offers=arts.filter(function(a){return /وفّر|وفر|خصم/.test(a.innerText||'')}).slice(0,3);
- if(offers.length<3){arts.forEach(function(a){if(offers.length<3&&offers.indexOf(a)<0)offers.push(a)})}
- var s1=section('🎁 العروض والكومبو',offers,'أضف العرض للسلة',function(a){offers.forEach(function(x,i){setTimeout(function(){clickAdd(x)},i*350)});});
+ 
+ 
+ var s1=null;
  var counts=ls('counts')||{};
  var sorted=arts.slice().sort(function(x,y){return (counts[nameOf(y)]||0)-(counts[nameOf(x)]||0)});
  var top=sorted.slice(0,6);
